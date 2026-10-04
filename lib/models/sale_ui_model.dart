@@ -1,3 +1,5 @@
+import '../core/constants/app_strings.dart';
+
 /// A receipt keeps the values at the time of sale, even if a product changes.
 class SaleUiModel {
   const SaleUiModel({
@@ -45,7 +47,7 @@ class SaleUiModel {
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
   String get receiptText =>
-      '''STOREVENTORY
+      '''${AppStrings.appName}
 Sales Receipt #$id
 Date: $formattedDate
 

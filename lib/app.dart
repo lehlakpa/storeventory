@@ -1,3 +1,5 @@
+import 'core/constants/app_strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -60,7 +62,7 @@ class _AppState extends State<App> {
         final uid = state.profile?.uid;
         final app = MaterialApp(
           key: ValueKey(uid ?? 'signed-out'),
-          title: 'Storeventory',
+          title: AppStrings.appName,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: mode,

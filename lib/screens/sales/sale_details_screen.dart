@@ -1,3 +1,5 @@
+import '../../core/constants/app_strings.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_sizes.dart';
@@ -95,7 +97,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
               ),
               const SizedBox(height: AppSizes.spacing12),
               const Text(
-                'STOREVENTORY',
+                AppStrings.appName,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 21,

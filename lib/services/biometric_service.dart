@@ -1,3 +1,5 @@
+import '../core/constants/app_strings.dart';
+
 import 'package:local_auth/local_auth.dart';
 
 import 'secure_storage_service.dart';
@@ -25,7 +27,7 @@ class BiometricService {
   Future<bool> authenticate() async {
     try {
       return await _auth.authenticate(
-        localizedReason: 'Unlock your Storeventory account',
+        localizedReason: 'Unlock your ${AppStrings.appName} account',
         biometricOnly: true,
         persistAcrossBackgrounding: true,
       );

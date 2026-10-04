@@ -1,4 +1,4 @@
-# Storeventory
+# Olive appliances
 
 Flutter inventory app using flutter_bloc (AuthBloc and InventoryCubit), Firebase Authentication, and Cloud Firestore. Runtime data is never seeded or replaced with demo data. Empty collections show empty states and zero totals; read failures show an error with Retry.
 

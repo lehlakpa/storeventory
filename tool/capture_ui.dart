@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:storeventory/blocs/theme_cubit.dart';
 import 'package:storeventory/core/theme/app_theme.dart';
 import 'package:storeventory/core/constants/app_assets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +27,7 @@ import 'package:storeventory/screens/stocks/add_product_screen.dart';
 
 void main() {
   testWidgets('render mobile UI previews', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -54,6 +57,7 @@ void main() {
       key: boundary,
       child: MultiBlocProvider(
         providers: [
+          BlocProvider(create: (_) => ThemeCubit()),
           BlocProvider(create: (_) => authBloc),
           BlocProvider(create: (_) => inventory),
         ],

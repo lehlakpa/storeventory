@@ -1,3 +1,5 @@
+import 'core/constants/app_strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -35,7 +37,7 @@ Future<void> main() async {
       MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
-          appBar: AppBar(title: const Text('Storeventory')),
+          appBar: AppBar(title: const Text(AppStrings.appName)),
           body: const Center(
             child: Padding(
               padding: EdgeInsets.all(24),

@@ -54,7 +54,7 @@ void main() {
     expect(login.state.success, isFalse);
     expect(
       auth.state.message,
-      'Your account is ready. Welcome to Storeventory!',
+      'Your account is ready. Welcome to Olive appliances!',
     );
   });
 

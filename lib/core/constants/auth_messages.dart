@@ -1,10 +1,12 @@
+import 'app_strings.dart';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 
 class AuthMessages {
   static const loginSuccess = 'Welcome back! You are signed in.';
   static const registerSuccess =
-      'Your account is ready. Welcome to Storeventory!';
+      'Your account is ready. Welcome to ${AppStrings.appName}!';
   static const biometricSuccess = 'Identity verified. Welcome back!';
   static const sessionExpired =
       'Your session has expired. Sign in with your password to continue.';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_sizes.dart';
+import '../../core/constants/app_strings.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../blocs/inventory_cubit.dart';
@@ -46,7 +47,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Home'),
+      title: const Text(AppStrings.appName),
       leading: IconButton(
         tooltip: 'Profile',
         onPressed:

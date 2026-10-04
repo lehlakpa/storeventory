@@ -62,7 +62,7 @@ void main() {
       Brightness.dark,
     );
     expect(await SecureStorageService.storage.read(key: 'theme_mode'), 'dark');
-    await tester.tap(find.text('About Storeventory'));
+    await tester.tap(find.text('About Olive appliances'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Version 1.0.0'), findsOneWidget);

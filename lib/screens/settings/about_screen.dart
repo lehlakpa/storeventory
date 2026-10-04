@@ -1,3 +1,5 @@
+import '../../core/constants/app_strings.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_sizes.dart';
@@ -7,7 +9,7 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('About Storeventory')),
+    appBar: AppBar(title: const Text('About ${AppStrings.appName}')),
     body: ListView(
       padding: AppSizes.screenPadding,
       children: [
@@ -18,7 +20,7 @@ class AboutScreen extends StatelessWidget {
         ),
         const SizedBox(height: AppSizes.md),
         Text(
-          'Storeventory',
+          AppStrings.appName,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineMedium,
         ),
@@ -56,7 +58,7 @@ class AboutScreen extends StatelessWidget {
         OutlinedButton(
           onPressed: () => showLicensePage(
             context: context,
-            applicationName: 'Storeventory',
+            applicationName: AppStrings.appName,
             applicationVersion: '1.0.0',
           ),
           child: const Text('Open-source licenses'),

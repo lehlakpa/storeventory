@@ -1,3 +1,5 @@
+import '../../core/constants/app_strings.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_sizes.dart';
@@ -104,7 +106,7 @@ class SettingsScreen extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.info_outline),
-                    title: const Text('About Storeventory'),
+                    title: const Text('About ${AppStrings.appName}'),
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const AboutScreen()),

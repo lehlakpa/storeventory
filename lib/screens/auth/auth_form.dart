@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_sizes.dart';
+import '../../core/constants/app_strings.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../widgets/custom_loading.dart';
@@ -70,6 +71,16 @@ class _AuthFormState extends State<AuthForm> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Text(
+                            AppStrings.appName,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                          const SizedBox(height: AppSizes.md),
                           Image.asset(
                             AppAssets.onboardingGrowth,
                             height: 180,
