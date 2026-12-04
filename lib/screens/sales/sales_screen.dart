@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../widgets/inventory_builder.dart';
 import 'record_sale_screen.dart';
 import 'sale_details_screen.dart';
+import 'scan_sale_products_screen.dart';
 
 class SalesScreen extends StatefulWidget {
   const SalesScreen({super.key});
@@ -50,10 +51,21 @@ class _SalesScreenState extends State<SalesScreen> {
             ),
             const SizedBox(height: AppSizes.lg),
             ElevatedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const RecordSaleScreen()),
-              ),
+              onPressed: () async {
+                final cart = await Navigator.push<List<MapEntry<String, int>>>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ScanSaleProductsScreen(),
+                  ),
+                );
+                if (!context.mounted || cart == null || cart.isEmpty) return;
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => RecordSaleScreen(cart: cart),
+                  ),
+                );
+              },
               icon: const Icon(Icons.add),
               label: const Text('Create Receipt'),
             ),

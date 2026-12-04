@@ -17,16 +17,19 @@ import '../categories/category_screen.dart';
 import '../../widgets/run_mutation.dart';
 import '../../models/product_ui_model.dart';
 import '../../widgets/product_image.dart';
+import '../../widgets/barcode_scanner_screen.dart';
 
 class AddProductScreen extends StatefulWidget {
-  const AddProductScreen({super.key, this.product});
+  const AddProductScreen({super.key, this.product, this.initialCategory});
   final ProductUiModel? product;
+  final String? initialCategory;
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
   final _form = GlobalKey<FormState>();
+  final _barcodeController = TextEditingController();
   bool _saving = false;
   bool _uploading = false;
   UploadedImage? _uploadedImage;
@@ -35,14 +38,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
   late double _purchase, _price;
 
   @override
+  void dispose() {
+    _barcodeController.dispose();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     final p = widget.product;
     _name = p?.name ?? '';
-    _category = p?.category ?? '';
+    _category = p?.category ?? widget.initialCategory ?? '';
     _unit = p?.unit ?? 'pieces';
     _image = p?.imageUrl ?? '';
     _note = p?.note ?? '';
+    _barcodeController.text = p?.barcode ?? '';
     _quantity = p?.quantity ?? 0;
     _minimum = p?.minimumStock ?? 10;
     _purchase = p?.purchasePrice ?? 0;
@@ -72,10 +82,38 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
+  Future<void> _scanProductBarcode() async {
+    if (_saving || _uploading) return;
+    final barcode = await scanBarcode(context);
+    if (!mounted || barcode == null) return;
+    final duplicate = context.read<InventoryCubit>().productByBarcode(barcode);
+    if (duplicate != null && duplicate.id != widget.product?.id) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('This barcode is already used by ${duplicate.name}.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _barcodeController.text = barcode);
+  }
+
   Future<void> _save() async {
     if (_saving || _uploading || !_form.currentState!.validate()) return;
     setState(() => _saving = true);
     _form.currentState!.save();
+    final duplicate = context.read<InventoryCubit>().productByBarcode(
+      _barcodeController.text,
+    );
+    if (duplicate != null && duplicate.id != widget.product?.id) {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('This barcode is already used by ${duplicate.name}.'),
+        ),
+      );
+      return;
+    }
     final saved = await runMutation(context, () async {
       await context.read<InventoryCubit>().save(
         ProductUiModel(
@@ -89,6 +127,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           purchasePrice: _purchase,
           imageUrl: _image,
           note: _note.trim(),
+          barcode: _barcodeController.text.trim(),
           imagePublicId:
               _uploadedImage?.publicId ?? widget.product?.imagePublicId ?? '',
           imageFileName:
@@ -205,6 +244,24 @@ class _AddProductScreenState extends State<AddProductScreen> {
               Icons.person_outline,
               _name,
               (v) => _name = v!,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSizes.md),
+              child: TextFormField(
+                controller: _barcodeController,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Barcode (optional)',
+                  prefixIcon: const Icon(Icons.qr_code_2, size: 19),
+                  suffixIcon: IconButton(
+                    tooltip: 'Scan barcode',
+                    onPressed: _saving || _uploading
+                        ? null
+                        : _scanProductBarcode,
+                    icon: const Icon(Icons.qr_code_scanner),
+                  ),
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: AppSizes.md),

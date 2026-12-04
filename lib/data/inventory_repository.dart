@@ -17,11 +17,19 @@ abstract class InventoryRepository {
     String? note,
   });
   Future<bool> addCategory(String name);
+  Future<bool> deleteCategory(String name);
   Future<SaleUiModel> updateSale(SaleUiModel sale);
   Future<void> deleteSale(String id);
   Future<SaleUiModel> recordSale(
     String id,
     int quantity, {
+    required String customerName,
+    required String address,
+    required String phone,
+    required DateTime date,
+  });
+  Future<SaleUiModel> recordCart(
+    List<MapEntry<String, int>> cart, {
     required String customerName,
     required String address,
     required String phone,
@@ -94,16 +102,23 @@ class FirestoreInventoryRepository implements InventoryRepository {
       final snapshot = await t.get(ref);
       if (!snapshot.exists) return;
       final sale = saleFromMap(ref.id, snapshot.data()!);
-      final productRef = db.collection('products').doc(sale.productId);
-      final product = await t.get(productRef);
-      if (product.exists) {
-        final before = (product.data()!['quantity'] as num).toInt();
-        t.update(productRef, {'quantity': before + sale.quantity});
+      final refs = sale.items
+          .map((item) => db.collection('products').doc(item.productId))
+          .toList();
+      final snapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final ref in refs) {
+        snapshots.add(await t.get(ref));
+      }
+      for (var i = 0; i < refs.length; i++) {
+        if (!snapshots[i].exists) continue;
+        final item = sale.items[i];
+        final before = (snapshots[i].data()!['quantity'] as num).toInt();
+        t.update(refs[i], {'quantity': before + item.quantity});
         _history(
           t,
-          sale.productId,
+          item.productId,
           before,
-          before + sale.quantity,
+          before + item.quantity,
           'sale deleted',
         );
       }
@@ -228,6 +243,28 @@ class FirestoreInventoryRepository implements InventoryRepository {
   }
 
   @override
+  Future<bool> deleteCategory(String name) async {
+    final value = name.trim();
+    final categoryRef = db
+        .collection('categories')
+        .doc(Uri.encodeComponent(value.toLowerCase()));
+    final products = await db
+        .collection('products')
+        .where('category', isEqualTo: value)
+        .get();
+    for (var start = 0; start < products.docs.length; start += 450) {
+      final batch = db.batch();
+      final end = (start + 450).clamp(0, products.docs.length);
+      for (final product in products.docs.sublist(start, end)) {
+        batch.update(product.reference, {'category': ''});
+      }
+      await batch.commit();
+    }
+    await categoryRef.delete();
+    return true;
+  }
+
+  @override
   Future<SaleUiModel> recordSale(
     String id,
     int quantity, {
@@ -236,41 +273,91 @@ class FirestoreInventoryRepository implements InventoryRepository {
     required String phone,
     required DateTime date,
   }) async {
-    if (quantity <= 0 ||
+    return recordCart(
+      [MapEntry(id, quantity)],
+      customerName: customerName,
+      address: address,
+      phone: phone,
+      date: date,
+    );
+  }
+
+  @override
+  Future<SaleUiModel> recordCart(
+    List<MapEntry<String, int>> cart, {
+    required String customerName,
+    required String address,
+    required String phone,
+    required DateTime date,
+  }) async {
+    if (cart.isEmpty ||
+        cart.any((e) => e.value <= 0) ||
         customerName.trim().isEmpty ||
         address.trim().isEmpty ||
         phone.trim().isEmpty) {
       throw StateError('Enter valid customer and sale details.');
     }
-    final productRef = db.collection('products').doc(id);
+    final merged = <String, int>{};
+    for (final item in cart) {
+      merged[item.key] = (merged[item.key] ?? 0) + item.value;
+    }
+    final refs = merged.keys
+        .map((id) => db.collection('products').doc(id))
+        .toList();
     final saleRef = db.collection('sales').doc();
     return db.runTransaction((t) async {
-      final snapshot = await t.get(productRef);
-      if (!snapshot.exists) throw StateError('Product no longer available.');
-      final p = productFromMap(id, snapshot.data()!);
-      if (p.quantity < quantity) {
-        throw StateError('Not enough stock available.');
+      final snapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final ref in refs) {
+        snapshots.add(await t.get(ref));
       }
+      final products = <String, ProductUiModel>{};
+      for (var i = 0; i < refs.length; i++) {
+        final snapshot = snapshots[i];
+        if (!snapshot.exists) throw StateError('Product no longer available.');
+        final p = productFromMap(refs[i].id, snapshot.data()!);
+        if (p.quantity < merged[p.id]!) {
+          throw StateError('Not enough stock for ${p.name}.');
+        }
+        products[p.id] = p;
+      }
+      final items = products.values
+          .map(
+            (p) => SaleLineItem(
+              productId: p.id,
+              productName: p.name,
+              imageUrl: p.imageUrl,
+              unit: p.unit,
+              quantity: merged[p.id]!,
+              unitPrice: p.price,
+            ),
+          )
+          .toList();
+      final first = items.first;
       final sale = SaleUiModel(
         id: saleRef.id,
         customerName: customerName.trim(),
         address: address.trim(),
         phone: phone.trim(),
         date: date,
-        productId: id,
-        productName: p.name,
-        imageUrl: p.imageUrl,
-        unit: p.unit,
-        quantity: quantity,
-        unitPrice: p.price,
+        productId: first.productId,
+        productName: first.productName,
+        imageUrl: first.imageUrl,
+        unit: first.unit,
+        quantity: first.quantity,
+        unitPrice: first.unitPrice,
+        lineItems: items,
       );
       t.set(saleRef, {
         ...saleToMap(sale),
         'adminId': uid,
         'createdAt': FieldValue.serverTimestamp(),
       });
-      t.update(productRef, {'quantity': p.quantity - quantity});
-      _history(t, id, p.quantity, p.quantity - quantity, 'sale');
+      for (final p in products.values) {
+        t.update(db.collection('products').doc(p.id), {
+          'quantity': p.quantity - merged[p.id]!,
+        });
+        _history(t, p.id, p.quantity, p.quantity - merged[p.id]!, 'sale');
+      }
       return sale;
     });
   }

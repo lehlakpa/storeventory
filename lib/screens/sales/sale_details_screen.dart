@@ -18,8 +18,13 @@ import '../../widgets/reauthenticate_dialog.dart';
 import 'record_sale_screen.dart';
 
 class SaleDetailsScreen extends StatefulWidget {
-  const SaleDetailsScreen({super.key, required this.sale});
+  const SaleDetailsScreen({
+    super.key,
+    required this.sale,
+    this.onDeletedNavigateToSales,
+  });
   final SaleUiModel sale;
+  final VoidCallback? onDeletedNavigateToSales;
 
   @override
   State<SaleDetailsScreen> createState() => _SaleDetailsScreenState();
@@ -66,10 +71,46 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
     });
     if (!mounted) return;
     if (success == true) {
+      widget.onDeletedNavigateToSales?.call();
       Navigator.pop(context);
     } else {
       setState(() => _busy = false);
     }
+  }
+
+  List<PopupMenuEntry<String>> _receiptMenuItems() => [
+    if (sale.items.length == 1)
+      const PopupMenuItem(value: 'edit', child: Text('Edit receipt')),
+    const PopupMenuItem(value: 'delete', child: Text('Delete receipt')),
+    const PopupMenuItem(value: 'copy', child: Text('Copy receipt')),
+  ];
+
+  Future<void> _copyReceipt() async {
+    await Clipboard.setData(ClipboardData(text: sale.receiptText));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Receipt copied.')));
+  }
+
+  Future<void> _showReceiptMenu(BuildContext anchor) async {
+    final box = anchor.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final topLeft = box.localToGlobal(Offset.zero);
+    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
+    final action = await showMenu<String>(
+      context: anchor,
+      position: RelativeRect.fromLTRB(
+        topLeft.dx,
+        topLeft.dy,
+        bottomRight.dx,
+        bottomRight.dy,
+      ),
+      items: _receiptMenuItems(),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'edit') await _edit();
+    if (action == 'delete') await _delete();
+    if (action == 'copy') await _copyReceipt();
   }
 
   @override
@@ -78,212 +119,166 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
     body: ListView(
       padding: AppSizes.screenPadding,
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppSizes.lg),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(
-                Icons.receipt_long_outlined,
-                color: AppColors.primary,
-                size: 40,
-              ),
-              const SizedBox(height: AppSizes.spacing12),
-              const Text(
-                AppStrings.appName,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+        Builder(
+          builder: (receiptContext) => GestureDetector(
+            onLongPress: _busy ? null : () => _showReceiptMenu(receiptContext),
+            child: Container(
+              padding: const EdgeInsets.all(AppSizes.lg),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(height: AppSizes.sm),
-              Text(
-                'SALES RECEIPT',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  letterSpacing: 2,
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSizes.lg),
-              _line('Receipt number', '#${sale.id}'),
-              const SizedBox(height: AppSizes.spacing12),
-              _line('Date', sale.formattedDate),
-              Divider(
-                height: 32,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              Text(
-                'BILL TO',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSizes.spacing12),
-              Text(
-                sale.customerName,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSizes.sm),
-              Text(
-                sale.address,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSizes.sm),
-              Text(
-                sale.phone,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              Divider(
-                height: 32,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: ProductImage(
-                      url: sale.imageUrl,
-                      width: 44,
-                      height: 52,
+                  const Icon(
+                    Icons.receipt_long_outlined,
+                    color: AppColors.primary,
+                    size: 40,
+                  ),
+                  const SizedBox(height: AppSizes.spacing12),
+                  const Text(
+                    AppStrings.appName,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: AppSizes.spacing12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sale.productName,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: AppSizes.sm),
-                        Text(
-                          '${sale.quantity} ${sale.unit} x Ns ${sale.unitPrice.toStringAsFixed(2)}',
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                            fontSize: 12,
+                  const SizedBox(height: AppSizes.sm),
+                  Text(
+                    'SALES RECEIPT',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      letterSpacing: 2,
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.lg),
+                  _line('Receipt number', '#${sale.id}'),
+                  const SizedBox(height: AppSizes.spacing12),
+                  _line('Date', sale.formattedDate),
+                  Divider(
+                    height: 32,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  Text(
+                    'BILL TO',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.spacing12),
+                  Text(
+                    sale.customerName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.sm),
+                  Text(
+                    sale.address,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.sm),
+                  Text(
+                    sale.phone,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Divider(
+                    height: 32,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  ...sale.items.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSizes.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: ProductImage(
+                              url: item.imageUrl,
+                              width: 44,
+                              height: 52,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: AppSizes.spacing12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.productName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSizes.sm),
+                                Text(
+                                  '${item.quantity} ${item.unit} x Ns ${item.unitPrice.toStringAsFixed(2)}',
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.lg),
+                  _line(
+                    'Subtotal',
+                    'Ns ${sale.totalAmount.toStringAsFixed(2)}',
+                  ),
+                  Divider(
+                    height: 28,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  Container(
+                    padding: AppSizes.cardPadding,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: _line(
+                      'TOTAL',
+                      'Ns ${sale.totalAmount.toStringAsFixed(2)}',
+                      bold: true,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.lg),
+                  Text(
+                    'Thank you for your purchase!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSizes.lg),
-              _line('Subtotal', 'Ns ${sale.totalAmount.toStringAsFixed(2)}'),
-              Divider(
-                height: 28,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              Container(
-                padding: AppSizes.cardPadding,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: _line(
-                  'TOTAL',
-                  'Ns ${sale.totalAmount.toStringAsFixed(2)}',
-                  bold: true,
-                ),
-              ),
-              const SizedBox(height: AppSizes.lg),
-              Text(
-                'Thank you for your purchase!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(height: AppSizes.md),
-        Row(
-          children: [
-            _receiptAction(
-              label: 'Edit',
-              icon: Icons.edit_outlined,
-              flex: 3,
-              onPressed: _edit,
-            ),
-            const SizedBox(width: AppSizes.sm),
-            _receiptAction(
-              label: 'Delete',
-              icon: Icons.delete_outline,
-              flex: 4,
-              color: Theme.of(context).colorScheme.error,
-              onPressed: _delete,
-            ),
-            const SizedBox(width: AppSizes.sm),
-            _receiptAction(
-              label: 'Copy Receipt',
-              icon: Icons.copy_outlined,
-              flex: 6,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: sale.receiptText));
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Receipt copied.')),
-                );
-              },
-            ),
-          ],
-        ),
       ],
-    ),
-  );
-
-  Widget _receiptAction({
-    required String label,
-    required IconData icon,
-    required int flex,
-    required VoidCallback onPressed,
-    Color? color,
-  }) => Expanded(
-    flex: flex,
-    child: OutlinedButton(
-      onPressed: _busy ? null : onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: color,
-        padding: const EdgeInsets.symmetric(horizontal: AppSizes.sm),
-        minimumSize: const Size(0, 48),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: AppSizes.xs),
-            Text(label, style: const TextStyle(fontSize: 12)),
-          ],
-        ),
-      ),
     ),
   );
 

@@ -14,10 +14,7 @@ Future<T?> runMutation<T>(
     builder: (_) => const PopScope(
       canPop: false,
       child: Dialog(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CustomLoading(message: 'Saving…'),
-        ),
+        child: Padding(padding: EdgeInsets.all(24), child: CustomLoading()),
       ),
     ),
   );

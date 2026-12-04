@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+
 import '../core/constants/app_strings.dart';
 
 import 'package:local_auth/local_auth.dart';
@@ -5,6 +8,7 @@ import 'package:local_auth/local_auth.dart';
 import 'secure_storage_service.dart';
 
 class BiometricService {
+  static final ValueNotifier<bool> promptVisible = ValueNotifier(false);
   final LocalAuthentication _auth = LocalAuthentication();
 
   Future<bool> isEnabled(String uid) async =>
@@ -25,6 +29,8 @@ class BiometricService {
   }
 
   Future<bool> authenticate() async {
+    promptVisible.value = true;
+    await SchedulerBinding.instance.endOfFrame;
     try {
       return await _auth.authenticate(
         localizedReason: 'Unlock your ${AppStrings.appName} account',
@@ -33,6 +39,8 @@ class BiometricService {
       );
     } catch (_) {
       return false;
+    } finally {
+      promptVisible.value = false;
     }
   }
 }

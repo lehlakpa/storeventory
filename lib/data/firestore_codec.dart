@@ -18,6 +18,7 @@ ProductUiModel productFromMap(String id, Map<String, dynamic> d) =>
       category: d['category'] as String? ?? '',
       unit: d['unit'] as String? ?? '',
       note: d['note'] as String? ?? '',
+      barcode: d['barcode'] as String? ?? '',
     );
 
 Map<String, dynamic> productToMap(ProductUiModel p) => {
@@ -33,6 +34,7 @@ Map<String, dynamic> productToMap(ProductUiModel p) => {
   'category': p.category,
   'unit': p.unit,
   'note': p.note,
+  'barcode': p.barcode,
 };
 
 SaleUiModel saleFromMap(String id, Map<String, dynamic> d) => SaleUiModel(
@@ -47,6 +49,9 @@ SaleUiModel saleFromMap(String id, Map<String, dynamic> d) => SaleUiModel(
   unit: d['unit'] as String? ?? '',
   quantity: (d['quantity'] as num).toInt(),
   unitPrice: (d['unitPrice'] as num).toDouble(),
+  lineItems: (d['items'] as List<dynamic>?)
+      ?.map((e) => SaleLineItem.fromMap(Map<String, dynamic>.from(e as Map)))
+      .toList(),
 );
 
 Map<String, dynamic> saleToMap(SaleUiModel s) => {
@@ -60,4 +65,5 @@ Map<String, dynamic> saleToMap(SaleUiModel s) => {
   'unit': s.unit,
   'quantity': s.quantity,
   'unitPrice': s.unitPrice,
+  'items': s.items.map((e) => e.toMap()).toList(),
 };

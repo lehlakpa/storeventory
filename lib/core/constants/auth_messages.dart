@@ -35,10 +35,13 @@ class AuthMessages {
         'Too many attempts. Wait a few minutes, then try again.',
       'network-request-failed' || 'unavailable' =>
         'Unable to connect. Check your internet connection and try again.',
-      'session-expired' ||
-      'user-token-expired' ||
-      'invalid-user-token' ||
-      'requires-recent-login' => sessionExpired,
+      'session-expired' => sessionExpired,
+      'fresh-session-expired' => 'Your password was accepted, but Firebase could not create a fresh session. Check that your device date and time are automatic, then try again. If it continues, ask the account administrator to check session access.',
+      'user-token-expired' => 'This sign-in was revoked. Ask the account administrator to restore access, then sign in again.',
+      'invalid-user-token' =>
+        'Your authentication changed while signing in. Please try again.',
+      'requires-recent-login' =>
+        'For security, sign in again with your email and password to continue.',
       'operation-not-allowed' =>
         'Email sign-in is currently unavailable. Contact support for help.',
       'permission-denied' => 'You do not have permission to access this account. Contact support for help.',

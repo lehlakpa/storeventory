@@ -92,6 +92,15 @@ class InventoryCubit extends Cubit<InventoryState> {
     return null;
   }
 
+  ProductUiModel? productByBarcode(String barcode) {
+    final normalized = barcode.trim().toUpperCase();
+    if (normalized.isEmpty) return null;
+    for (final p in products) {
+      if (p.barcode.trim().toUpperCase() == normalized) return p;
+    }
+    return null;
+  }
+
   Future<void> save(ProductUiModel p, {ProductUiModel? previous}) =>
       repository.save(p, previous: previous);
   Future<void> remove(String id) => repository.remove(id);
@@ -108,6 +117,8 @@ class InventoryCubit extends Cubit<InventoryState> {
     return repository.addCategory(name);
   }
 
+  Future<bool> deleteCategory(String name) => repository.deleteCategory(name);
+
   Future<SaleUiModel> updateSale(SaleUiModel sale) =>
       repository.updateSale(sale);
   Future<void> deleteSale(String id) => repository.deleteSale(id);
@@ -122,6 +133,19 @@ class InventoryCubit extends Cubit<InventoryState> {
   }) => repository.recordSale(
     id,
     quantity,
+    customerName: customerName,
+    address: address,
+    phone: phone,
+    date: date,
+  );
+  Future<SaleUiModel> recordCart(
+    List<MapEntry<String, int>> cart, {
+    required String customerName,
+    required String address,
+    required String phone,
+    required DateTime date,
+  }) => repository.recordCart(
+    cart,
     customerName: customerName,
     address: address,
     phone: phone,

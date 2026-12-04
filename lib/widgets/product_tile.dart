@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/app_sizes.dart';
 
-import '../core/constants/app_colors.dart';
 import 'product_image.dart';
 import 'status_badge.dart';
 
@@ -27,6 +26,44 @@ class ProductTile extends StatelessWidget {
   final VoidCallback? onDeleteStock;
   final VoidCallback? onRecordSale;
 
+  void _selectAction(String action) {
+    if (action == 'update') onUpdateStock?.call();
+    if (action == 'delete') onDeleteStock?.call();
+    if (action == 'sale') onRecordSale?.call();
+  }
+
+  List<PopupMenuEntry<String>> _menuItems() => [
+    if (onRecordSale != null)
+      const PopupMenuItem(value: 'sale', child: Text('Record Sale')),
+    if (onUpdateStock != null)
+      const PopupMenuItem(value: 'update', child: Text('Update Stock')),
+    if (onDeleteStock != null)
+      const PopupMenuItem(value: 'delete', child: Text('Delete Stock')),
+  ];
+
+  Future<void> _showLongPressMenu(BuildContext context) async {
+    if (onRecordSale == null &&
+        onUpdateStock == null &&
+        onDeleteStock == null) {
+      return;
+    }
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final topLeft = box.localToGlobal(Offset.zero);
+    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        topLeft.dx,
+        topLeft.dy,
+        bottomRight.dx,
+        bottomRight.dy,
+      ),
+      items: _menuItems(),
+    );
+    if (action != null) _selectAction(action);
+  }
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSizes.sm),
@@ -39,6 +76,7 @@ class ProductTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: () => _showLongPressMenu(context),
         child: Padding(
           padding: AppSizes.tilePadding,
           child: Row(
@@ -84,70 +122,7 @@ class ProductTile extends StatelessWidget {
               ),
               const SizedBox(width: AppSizes.sm),
               if (onUpdateStock == null && onDeleteStock == null)
-                StatusBadge(status: status)
-              else
-                PopupMenuButton<String>(
-                  tooltip: 'Stock options for $name',
-                  icon: Icon(
-                    Icons.more_vert,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  onSelected: (action) {
-                    if (action == 'update') onUpdateStock?.call();
-                    if (action == 'delete') onDeleteStock?.call();
-                    if (action == 'sale') onRecordSale?.call();
-                  },
-                  itemBuilder: (_) => [
-                    if (onRecordSale != null)
-                      const PopupMenuItem(
-                        value: 'sale',
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.receipt_long_outlined,
-                              size: 19,
-                              color: AppColors.primary,
-                            ),
-                            SizedBox(width: AppSizes.spacing12),
-                            Text('Record Sale'),
-                          ],
-                        ),
-                      ),
-                    if (onUpdateStock != null)
-                      const PopupMenuItem(
-                        value: 'update',
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 19,
-                              color: AppColors.primary,
-                            ),
-                            SizedBox(width: AppSizes.spacing12),
-                            Text('Update Stock'),
-                          ],
-                        ),
-                      ),
-                    if (onDeleteStock != null)
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.delete_outline,
-                              size: 19,
-                              color: AppColors.danger,
-                            ),
-                            SizedBox(width: AppSizes.spacing12),
-                            Text(
-                              'Delete Stock',
-                              style: TextStyle(color: AppColors.danger),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                StatusBadge(status: status),
             ],
           ),
         ),

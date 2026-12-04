@@ -12,6 +12,7 @@ class ProductUiModel {
   final String category;
   final String unit;
   final String note;
+  final String barcode;
 
   const ProductUiModel({
     required this.id,
@@ -28,6 +29,7 @@ class ProductUiModel {
     this.minimumStock = 0,
     this.unit = 'pieces',
     this.note = '',
+    this.barcode = '',
   });
 
   String get status => quantity == 0
@@ -50,5 +52,6 @@ class ProductUiModel {
     minimumStock: minimumStock,
     unit: unit,
     note: note,
+    barcode: barcode,
   );
 }

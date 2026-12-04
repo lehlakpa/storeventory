@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../widgets/inventory_builder.dart';
 import '../../widgets/run_mutation.dart';
 import '../stocks/stock_screen.dart';
+import '../stocks/add_product_screen.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key, this.embedded = false});
@@ -79,6 +80,85 @@ class _CategoryScreenState extends State<CategoryScreen> {
     );
   }
 
+  List<PopupMenuEntry<String>> _categoryMenuItems() => const [
+    PopupMenuItem(value: 'open', child: Text('View products')),
+    PopupMenuItem(value: 'add', child: Text('Add product here')),
+    PopupMenuItem(value: 'delete', child: Text('Delete category')),
+  ];
+
+  void _openCategoryAction(
+    BuildContext context,
+    String category,
+    String action,
+  ) {
+    if (action == 'open') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => StockScreen(category: category)),
+      );
+    } else if (action == 'add') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AddProductScreen(initialCategory: category),
+        ),
+      );
+    } else if (action == 'delete') {
+      _deleteCategory(context, category);
+    }
+  }
+
+  Future<void> _deleteCategory(BuildContext context, String category) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete category?'),
+        content: Text(
+          'Delete "$category"? Products in this category will stay in stock and become uncategorized.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final deleted = await runMutation<bool>(
+      context,
+      () => context.read<InventoryCubit>().deleteCategory(category),
+    );
+    if (deleted == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Category deleted.')));
+    }
+  }
+
+  Future<void> _showCategoryMenu(BuildContext anchor, String category) async {
+    final box = anchor.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final topLeft = box.localToGlobal(Offset.zero);
+    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
+    final action = await showMenu<String>(
+      context: anchor,
+      position: RelativeRect.fromLTRB(
+        topLeft.dx,
+        topLeft.dy,
+        bottomRight.dx,
+        bottomRight.dy,
+      ),
+      items: _categoryMenuItems(),
+    );
+    if (anchor.mounted && action != null) {
+      _openCategoryAction(anchor, category, action);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = InventoryBuilder(
@@ -135,50 +215,49 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     ),
                   ),
                 ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: AppSizes.xs,
-                  ),
-                  leading: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          _colors[index].withValues(alpha: .72),
-                          _colors[index],
-                        ],
+                child: Builder(
+                  builder: (tileContext) => ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: AppSizes.xs,
+                    ),
+                    leading: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            _colors[index].withValues(alpha: .72),
+                            _colors[index],
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                      borderRadius: BorderRadius.circular(11),
+                      child: Icon(_icons[index], color: Colors.white, size: 25),
                     ),
-                    child: Icon(_icons[index], color: Colors.white, size: 25),
-                  ),
-                  title: Text(
-                    category,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
+                    title: Text(
+                      category,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    '$count products',
-                    style: TextStyle(
-                      fontSize: 11,
+                    subtitle: Text(
+                      '$count products',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    trailing: Icon(
+                      Icons.chevron_right,
+                      size: 19,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                  trailing: Icon(
-                    Icons.chevron_right,
-                    size: 19,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => StockScreen(category: category),
-                    ),
+                    onTap: () =>
+                        _openCategoryAction(tileContext, category, 'open'),
+                    onLongPress: () => _showCategoryMenu(tileContext, category),
                   ),
                 ),
               );

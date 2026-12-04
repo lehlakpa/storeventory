@@ -263,16 +263,41 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<AdminProfile> login(String email, String password) async {
-    final result = await auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    try {
-      await _saveFreshSession(result.user!);
-      final admin = await profile(result.user!.uid);
-      return admin;
-    } catch (_) {
+    // A restored Firebase user may still carry the old auth_time and local
+    // session deadline while the login screen is shown. Start password login
+    // from a clean identity so this session is always established by the
+    // credentials entered here.
+    if (auth.currentUser != null || sessionExpiresAt != null) {
       await logout();
+    }
+    try {
+      final result = await auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final user = result.user!;
+      // Reconfirm the entered password so the ID token's auth_time is fresh,
+      // even if Firebase restored or reused an older credential session.
+      final reauthenticated = await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email.trim(), password: password),
+      );
+      final freshUser = reauthenticated.user ?? auth.currentUser;
+      if (freshUser == null || freshUser.uid != user.uid) {
+        throw FirebaseAuthException(code: 'invalid-user-token');
+      }
+      await freshUser.reload();
+      final currentUser = auth.currentUser;
+      if (currentUser == null || currentUser.uid != user.uid) {
+        throw FirebaseAuthException(code: 'invalid-user-token');
+      }
+      await _saveFreshSession(currentUser);
+      final admin = await profile(currentUser.uid);
+      return admin;
+    } catch (error) {
+      await logout();
+      if (error is FirebaseAuthException && error.code == 'session-expired') {
+        throw FirebaseAuthException(code: 'fresh-session-expired');
+      }
       rethrow;
     }
   }

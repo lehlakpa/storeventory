@@ -1,6 +1,9 @@
 import 'core/constants/app_strings.dart';
 
 import 'package:flutter/material.dart';
+
+import 'dart:ui' as ui;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -67,6 +70,27 @@ class _AppState extends State<App> {
           darkTheme: AppTheme.darkTheme,
           themeMode: mode,
           debugShowCheckedModeBanner: false,
+          builder: (context, child) => Stack(
+            fit: StackFit.expand,
+            children: [
+              child ?? const SizedBox.shrink(),
+              ValueListenableBuilder<bool>(
+                valueListenable: BiometricService.promptVisible,
+                builder: (context, visible, _) => visible
+                    ? Positioned.fill(
+                        child: IgnorePointer(
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                            child: ColoredBox(
+                              color: Colors.black.withValues(alpha: .12),
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
           home: state.initializing
               ? const Scaffold(body: CustomLoading())
               : uid != null

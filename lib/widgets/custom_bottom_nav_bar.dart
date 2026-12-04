@@ -5,13 +5,13 @@ import '../core/constants/app_colors.dart';
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
-  final VoidCallback onAddPressed;
+  final VoidCallback onScanPressed;
 
   const CustomBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
-    required this.onAddPressed,
+    required this.onScanPressed,
   });
 
   @override
@@ -32,22 +32,30 @@ class CustomBottomNavBar extends StatelessWidget {
           Expanded(
             child: Center(
               child: GestureDetector(
-                onTap: onAddPressed,
-                child: Container(
-                  width: 50,
-                  height: 50,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x330D83E5),
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
+                onTap: onScanPressed,
+                child: Semantics(
+                  button: true,
+                  label: 'Scan barcode to create receipt',
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x330D83E5),
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.qr_code_scanner,
+                      color: Colors.white,
+                      size: 25,
+                    ),
                   ),
-                  child: const Icon(Icons.add, color: Colors.white, size: 28),
                 ),
               ),
             ),

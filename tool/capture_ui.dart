@@ -27,6 +27,8 @@ import 'package:storeventory/screens/stocks/add_product_screen.dart';
 
 void main() {
   testWidgets('render mobile UI previews', (tester) async {
+    // The preview harness needs in-memory storage instead of the OS keychain.
+    // ignore: invalid_use_of_visible_for_testing_member
     FlutterSecureStorage.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/custom_bottom_nav_bar.dart';
 import '../home/home_screen.dart';
+import '../sales/record_sale_screen.dart';
+import '../sales/scan_sale_products_screen.dart';
 import '../sales/sales_screen.dart';
 import '../settings/settings_screen.dart';
 import '../settings/profile_screen.dart';
-import '../stocks/add_product_screen.dart';
 import '../stocks/stock_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -18,6 +19,23 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int currentIndex = 0;
 
+  void _showSales() => setState(() => currentIndex = 2);
+
+  Future<void> _scanForReceipt() async {
+    final cart = await Navigator.push<List<MapEntry<String, int>>>(
+      context,
+      MaterialPageRoute(builder: (_) => const ScanSaleProductsScreen()),
+    );
+    if (!mounted || cart == null || cart.isEmpty) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            RecordSaleScreen(cart: cart, onDeletedNavigateToSales: _showSales),
+      ),
+    );
+  }
+
   List<Widget> get pages => [
     HomeScreen(
       onViewInventory: () => setState(() => currentIndex = 1),
@@ -27,7 +45,7 @@ class _MainScreenState extends State<MainScreen> {
         MaterialPageRoute(builder: (_) => const ProfileScreen()),
       ),
     ),
-    const StockScreen(),
+    StockScreen(onShowSales: _showSales),
     const SalesScreen(),
     const SettingsScreen(),
   ];
@@ -44,12 +62,7 @@ class _MainScreenState extends State<MainScreen> {
           onTap: (index) {
             setState(() => currentIndex = index);
           },
-          onAddPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AddProductScreen()),
-            );
-          },
+          onScanPressed: _scanForReceipt,
         ),
       ),
     );

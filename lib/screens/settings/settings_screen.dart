@@ -24,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: const Text('Settings')),
         body: state.busy
-            ? const CustomLoading(message: 'Please wait...')
+            ? const CustomLoading()
             : ListView(
                 padding: AppSizes.screenPadding,
                 children: [

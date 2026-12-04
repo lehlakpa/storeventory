@@ -13,11 +13,20 @@ import '../../widgets/run_mutation.dart';
 import '../../widgets/reauthenticate_dialog.dart';
 import 'sale_details_screen.dart';
 import '../../models/sale_ui_model.dart';
+import '../../widgets/barcode_scanner_screen.dart';
 
 class RecordSaleScreen extends StatefulWidget {
-  const RecordSaleScreen({super.key, this.initialProductId, this.sale});
+  const RecordSaleScreen({
+    super.key,
+    this.initialProductId,
+    this.sale,
+    this.cart = const [],
+    this.onDeletedNavigateToSales,
+  });
   final SaleUiModel? sale;
+  final List<MapEntry<String, int>> cart;
   final String? initialProductId;
+  final VoidCallback? onDeletedNavigateToSales;
   @override
   State<RecordSaleScreen> createState() => _RecordSaleScreenState();
 }
@@ -79,9 +88,10 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
                 unitPrice: widget.sale!.unitPrice,
               ),
             )
-          : context.read<InventoryCubit>().recordSale(
-              _productId!,
-              _quantity,
+          : context.read<InventoryCubit>().recordCart(
+              widget.cart.isNotEmpty
+                  ? widget.cart
+                  : [MapEntry(_productId!, _quantity)],
               customerName: _name,
               address: _address,
               phone: _phone,
@@ -99,8 +109,36 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
     }
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => SaleDetailsScreen(sale: sale)),
+      MaterialPageRoute(
+        builder: (_) => SaleDetailsScreen(
+          sale: sale,
+          onDeletedNavigateToSales: widget.onDeletedNavigateToSales,
+        ),
+      ),
     );
+  }
+
+  Future<void> _scanProduct() async {
+    final barcode = await scanBarcode(context);
+    if (!mounted || barcode == null) return;
+    final product = context.read<InventoryCubit>().productByBarcode(barcode);
+    if (product == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No product matches this barcode. Add the product and barcode first.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (product.quantity <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${product.name} is out of stock.')),
+      );
+      return;
+    }
+    setState(() => _productId = product.id);
   }
 
   Widget _customerField({
@@ -143,6 +181,14 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
     final store = context.watch<InventoryCubit>();
     final products = store.products.where((p) => p.quantity > 0).toList();
     final selected = _productId == null ? null : store.product(_productId!);
+    final cartProducts = widget.cart
+        .map((e) => (store.product(e.key), e.value))
+        .where((e) => e.$1 != null)
+        .toList();
+    final cartTotal = cartProducts.fold<double>(
+      0,
+      (sum, e) => sum + e.$1!.price * e.$2,
+    );
     final dateText =
         '${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
     return Scaffold(
@@ -241,12 +287,30 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: AppSizes.md),
-                if (widget.sale != null)
+                if (widget.cart.isNotEmpty)
+                  ...cartProducts.map(
+                    (e) => ListTile(
+                      title: Text(e.$1!.name),
+                      subtitle: Text(
+                        '${e.$2} ${e.$1!.unit} × Ns ${e.$1!.price.toStringAsFixed(2)}',
+                      ),
+                      trailing: Text(
+                        'Ns ${(e.$1!.price * e.$2).toStringAsFixed(2)}',
+                      ),
+                    ),
+                  )
+                else if (widget.sale != null)
                   InputDecorator(
                     decoration: const InputDecoration(labelText: 'Product'),
                     child: Text(widget.sale!.productName),
                   )
-                else
+                else ...[
+                  OutlinedButton.icon(
+                    onPressed: products.isEmpty ? null : _scanProduct,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Scan product barcode'),
+                  ),
+                  const SizedBox(height: AppSizes.sm),
                   DropdownButtonFormField<String>(
                     initialValue: products.any((p) => p.id == _productId)
                         ? _productId
@@ -275,30 +339,43 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
                     onChanged: (id) => setState(() => _productId = id),
                     validator: (id) => id == null ? 'Select a product' : null,
                   ),
+                ],
+                if (widget.cart.isEmpty && selected != null) ...[
+                  const SizedBox(height: AppSizes.sm),
+                  Text(
+                    'Unit price: Ns ${selected.price.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSizes.md),
-                TextFormField(
-                  initialValue: _quantity.toString(),
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Quantity',
-                    prefixIcon: Icon(Icons.numbers, size: 20),
+                if (widget.cart.isEmpty)
+                  TextFormField(
+                    initialValue: _quantity.toString(),
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Quantity',
+                      prefixIcon: Icon(Icons.numbers, size: 20),
+                    ),
+                    onChanged: (value) => setState(
+                      () => _quantity = int.tryParse(value.trim()) ?? 0,
+                    ),
+                    validator: (value) {
+                      final count = int.tryParse(value?.trim() ?? '');
+                      if (count == null || count <= 0) {
+                        return 'Enter a positive whole number';
+                      }
+                      if (selected != null &&
+                          count >
+                              selected.quantity +
+                                  (widget.sale?.quantity ?? 0)) {
+                        return 'Not enough stock available';
+                      }
+                      return null;
+                    },
                   ),
-                  onChanged: (value) => setState(
-                    () => _quantity = int.tryParse(value.trim()) ?? 0,
-                  ),
-                  validator: (value) {
-                    final count = int.tryParse(value?.trim() ?? '');
-                    if (count == null || count <= 0) {
-                      return 'Enter a positive whole number';
-                    }
-                    if (selected != null &&
-                        count >
-                            selected.quantity + (widget.sale?.quantity ?? 0)) {
-                      return 'Not enough stock available';
-                    }
-                    return null;
-                  },
-                ),
                 const SizedBox(height: AppSizes.lg),
                 Container(
                   padding: AppSizes.cardPadding,
@@ -307,7 +384,7 @@ class _RecordSaleScreenState extends State<RecordSaleScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    'Total: Ns ${((widget.sale?.unitPrice ?? selected?.price ?? 0) * (_quantity > 0 ? _quantity : 0)).toStringAsFixed(2)}',
+                    'Total: Ns ${(widget.cart.isNotEmpty ? cartTotal : (widget.sale?.unitPrice ?? selected?.price ?? 0) * (_quantity > 0 ? _quantity : 0)).toStringAsFixed(2)}',
                     style: const TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.w700,

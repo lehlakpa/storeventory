@@ -77,6 +77,17 @@ class ProductDetailsScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (p.barcode.isNotEmpty) ...[
+              const SizedBox(height: AppSizes.lg),
+              Container(
+                padding: AppSizes.cardPadding,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: _Info(title: 'Barcode', value: p.barcode),
+              ),
+            ],
             const SizedBox(height: AppSizes.lg),
             Row(
               children: [

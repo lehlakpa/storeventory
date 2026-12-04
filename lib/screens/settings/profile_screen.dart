@@ -18,7 +18,7 @@ class ProfileScreen extends StatelessWidget {
     body: BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final profile = state.profile;
-        if (state.busy) return const CustomLoading(message: 'Signing out...');
+        if (state.busy) return const CustomLoading();
         return ListView(
           padding: AppSizes.screenPadding,
           children: [

@@ -15,11 +15,13 @@ import '../../models/product_ui_model.dart';
 import '../../widgets/product_tile.dart';
 import '../categories/category_screen.dart';
 import '../sales/record_sale_screen.dart';
+import 'add_product_screen.dart';
 import 'product_details_screen.dart';
 
 class StockScreen extends StatefulWidget {
-  const StockScreen({super.key, this.category});
+  const StockScreen({super.key, this.category, this.onShowSales});
   final String? category;
+  final VoidCallback? onShowSales;
   @override
   State<StockScreen> createState() => _StockScreenState();
 }
@@ -150,13 +152,36 @@ class _StockScreenState extends State<StockScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: AppSizes.screenPadding,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecordSaleScreen()),
-                  ),
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('Record Sale'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AddProductScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_box_outlined),
+                        label: const Text('Add Product'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSizes.sm),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => RecordSaleScreen(
+                              onDeletedNavigateToSales: widget.onShowSales,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: const Text('Record Sale'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSizes.md),
                 Text(
@@ -184,8 +209,10 @@ class _StockScreenState extends State<StockScreen> {
                         ? () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  RecordSaleScreen(initialProductId: p.id),
+                              builder: (_) => RecordSaleScreen(
+                                initialProductId: p.id,
+                                onDeletedNavigateToSales: widget.onShowSales,
+                              ),
                             ),
                           )
                         : null,

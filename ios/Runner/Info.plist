@@ -4,6 +4,8 @@
 <dict>
     <key>NSFaceIDUsageDescription</key>
     <string>Use Face ID to unlock your Olive appliances account.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Scan product barcodes to add products and select items for a sale.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Select product photos to upload and display in your inventory.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
